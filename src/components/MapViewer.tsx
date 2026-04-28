@@ -8,7 +8,8 @@ import { getBirdImage } from "@/lib/getBirdImage";
 interface Props {
   data: EBirdObservation[];
   apiKey: string;
-  onLocationSelect?: (location: string) => void;
+  onLocationSelect?: (location: string, lat?: number, lng?: number) => void;
+  onShowLive?: (location: string, lat: number, lng: number) => void;
 }
 
 // Subcomponent to handle lazy-loading the bird image
@@ -76,7 +77,7 @@ function BirdListItem({ obs, totalSightings, latestDate, maxCount, onImageClick 
   );
 }
 
-export default function MapViewer({ data, apiKey, onLocationSelect }: Props) {
+export default function MapViewer({ data, apiKey, onLocationSelect, onShowLive }: Props) {
   const [selectedCluster, setSelectedCluster] = useState<any | null>(null);
   const [zoomedImage, setZoomedImage] = useState<string | null>(null);
 
@@ -150,7 +151,6 @@ export default function MapViewer({ data, apiKey, onLocationSelect }: Props) {
 
   return (
     <div style={{ width: "100%", height: "100%" }}>
-      <APIProvider apiKey={apiKey}>
         <GoogleMap
           defaultCenter={defaultCenter}
           defaultZoom={4}
@@ -164,7 +164,7 @@ export default function MapViewer({ data, apiKey, onLocationSelect }: Props) {
               position={{ lat: cluster.lat, lng: cluster.lng }}
               onClick={() => {
                 setSelectedCluster(cluster);
-                if (onLocationSelect) onLocationSelect(cluster.name);
+                if (onLocationSelect) onLocationSelect(cluster.name, cluster.lat, cluster.lng);
               }}
               zIndex={selectedCluster?.name === cluster.name ? 100 : 1}
             >
@@ -196,14 +196,29 @@ export default function MapViewer({ data, apiKey, onLocationSelect }: Props) {
               position={{ lat: selectedCluster.lat, lng: selectedCluster.lng }}
               onCloseClick={() => {
                 setSelectedCluster(null);
-                if (onLocationSelect) onLocationSelect("");
+                if (onLocationSelect) onLocationSelect("", undefined, undefined);
               }}
               headerContent={selectedCluster.name}
               maxWidth={320}
             >
               <div style={{ color: "black", maxHeight: "350px", overflowY: "auto", margin: "-12px", background: "#fff" }}>
-                <div style={{ padding: "12px", background: "#f8fafc", borderBottom: "1px solid #e2e8f0", position: "sticky", top: 0, zIndex: 10 }}>
-                  <h3 style={{ margin: 0, fontSize: "14px", color: "#334155" }}>{uniqueSpeciesAtLocation.length} Unique Species Seen Here</h3>
+                <div style={{ padding: "12px", background: "#f8fafc", borderBottom: "1px solid #e2e8f0", position: "sticky", top: 0, zIndex: 10, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <h3 style={{ margin: 0, fontSize: "14px", color: "#334155" }}>{uniqueSpeciesAtLocation.length} Unique Species</h3>
+                  <button 
+                    onClick={() => onShowLive && onShowLive(selectedCluster.name, selectedCluster.lat, selectedCluster.lng)}
+                    style={{ 
+                      fontSize: "11px", 
+                      padding: "4px 8px", 
+                      borderRadius: "12px", 
+                      background: "rgba(16, 185, 129, 0.1)", 
+                      color: "#059669", 
+                      border: "1px solid rgba(16, 185, 129, 0.3)",
+                      fontWeight: 600,
+                      cursor: "pointer"
+                    }}
+                  >
+                    Live Nearby 📡
+                  </button>
                 </div>
                 {uniqueSpeciesAtLocation.map((item, i: number) => (
                   <BirdListItem 
@@ -219,34 +234,33 @@ export default function MapViewer({ data, apiKey, onLocationSelect }: Props) {
             </InfoWindow>
           )}
         </GoogleMap>
-      </APIProvider>
 
-      {zoomedImage && (
-        <div 
-          onClick={() => setZoomedImage(null)}
-          style={{
-            position: "fixed",
-            top: 0, left: 0, right: 0, bottom: 0,
-            backgroundColor: "rgba(0,0,0,0.85)",
-            zIndex: 9999,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            cursor: "zoom-out"
-          }}
-        >
-          <img 
-            src={zoomedImage} 
-            alt="Zoomed Bird" 
+        {zoomedImage && (
+          <div 
+            onClick={() => setZoomedImage(null)}
             style={{
-              maxWidth: "90vw",
-              maxHeight: "90vh",
-              borderRadius: "8px",
-              boxShadow: "0 10px 25px rgba(0,0,0,0.5)"
-            }} 
-          />
-        </div>
-      )}
-    </div>
+              position: "fixed",
+              top: 0, left: 0, right: 0, bottom: 0,
+              backgroundColor: "rgba(0,0,0,0.85)",
+              zIndex: 9999,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              cursor: "zoom-out"
+            }}
+          >
+            <img 
+              src={zoomedImage} 
+              alt="Zoomed Bird" 
+              style={{
+                maxWidth: "90vw",
+                maxHeight: "90vh",
+                borderRadius: "8px",
+                boxShadow: "0 10px 25px rgba(0,0,0,0.5)"
+              }} 
+            />
+          </div>
+        )}
+      </div>
   );
 }

@@ -59,6 +59,11 @@ export default function Dashboard({ data }: Props) {
       totalIndividualBirds,
       sightingsTimeline,
       topSpecies,
+      recentSightings: [...data].sort((a, b) => {
+        const dateA = new Date(a.date).getTime();
+        const dateB = new Date(b.date).getTime();
+        return dateB - dateA;
+      }).slice(0, 20)
     };
   }, [data]);
 
@@ -153,7 +158,7 @@ export default function Dashboard({ data }: Props) {
           <Calendar size={18} /> Recent Sightings
         </h3>
         <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", maxHeight: "200px", overflowY: "auto", paddingRight: "0.5rem" }}>
-          {data.slice(0, 20).map((obs, idx) => (
+          {stats.recentSightings.map((obs, idx) => (
             <div key={idx} style={{ padding: "0.75rem", background: "rgba(0,0,0,0.02)", borderRadius: "var(--radius-md)", border: "1px solid var(--border-color)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <div>
                 <p style={{ fontWeight: 600, fontSize: "0.95rem", margin: "0 0 0.2rem 0" }}>{obs.commonName}</p>
